@@ -1,0 +1,97 @@
+/* Element Plus 组件级对齐：主题变量盖不全的部分在这里补（TD-54） */
+
+/* 按钮：EP 默认 32 高、4px 圆角，全部改为全圆 + 设计高度 */
+.el-button {
+  border-radius: var(--r-pill);
+  height: 38px;
+  padding: 0 var(--sp-5);
+  font-size: 13.5px;
+  transition: background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.el-button:active {
+  transform: scale(0.985);
+}
+
+.el-button--large {
+  height: 46px;
+  padding: 0 26px;
+}
+
+.el-button.is-round {
+  border-radius: var(--r-pill);
+}
+
+/* 输入框：默认底 --surface-muted、无描边，聚焦转白 + 强调色外环 */
+.el-input__wrapper,
+.el-textarea__inner {
+  background: var(--surface-muted);
+  border-radius: var(--r-md);
+  box-shadow: none;
+  transition: background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 3px rgba(0, 113, 227, 0.18);
+}
+
+.el-input__inner::placeholder,
+.el-textarea__inner::placeholder {
+  color: #a1a1a6;
+}
+
+/* 卡片：去掉默认描边，只留一层轻阴影 */
+.el-card {
+  border: none;
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+}
+
+/* 弹层类组件：圆角与阴影不统一会与整体割裂 */
+.el-dialog {
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-hover);
+}
+
+.el-message {
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
+}
+
+.el-message-box {
+  border-radius: var(--r-card);
+}
+
+.el-select__wrapper {
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+
+.el-popper.is-light {
+  border-radius: var(--r-md);
+  border-color: var(--line);
+  box-shadow: var(--shadow-1);
+}
+
+/* 日期选择器弹层：与卡片/输入框保持同一圆角与阴影 */
+.el-picker__popper,
+.el-picker-panel {
+  border-radius: var(--r-md);
+  border-color: var(--line);
+  box-shadow: var(--shadow-1);
+}
+
+.el-date-table td.current:not(.disabled) .el-date-table-cell__text {
+  background-color: var(--accent);
+}
+
+.el-tag {
+  border-radius: var(--r-pill);
+  border: none;
+  background: var(--surface-muted);
+  color: var(--ink-2);
+}

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旅荐 · 视觉方向对照</title>
+<style>
+  :root{
+    --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{ font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+  .screen{
+    position: relative;
+    height: 100vh;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .tag{
+    position: absolute; top: 28px; left: 40px; z-index: 3;
+    display: flex; align-items: baseline; gap: 10px;
+    font-size: 14px; letter-spacing: .01em;
+  }
+  .tag b{ font-weight: 600; opacity: .38; letter-spacing: .14em; }
+
+  .card{
+    position: relative; z-index: 2;
+    width: min(412px, 88vw);
+    padding: 34px 32px 28px;
+  }
+  .mark{
+    width: 40px; height: 40px; border-radius: 13px;
+    display: grid; place-items: center;
+    font-size: 17px; font-weight: 600; color: #fff;
+  }
+  .card h1{
+    margin: 18px 0 0;
+    font-size: 26px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2;
+  }
+  .card .sub{ margin: 6px 0 0; font-size: 13.5px; }
+  .form{ margin-top: 22px; display: grid; gap: 13px; }
+  .lab{ font-size: 11.5px; margin-bottom: 7px; display: block; }
+  .field{
+    width: 100%; height: 44px; padding: 0 14px;
+    border-radius: 11px; font-size: 13.5px; font-family: var(--sans);
+    transition: border-color .18s var(--ease), box-shadow .18s var(--ease),
+                background-color .18s var(--ease);
+  }
+  .field:focus{ outline: none; }
+  .btn{
+    width: 100%; height: 46px; border: 0; cursor: pointer;
+    font-family: var(--sans); font-size: 14.5px; font-weight: 600;
+    transition: transform .18s var(--ease), box-shadow .18s var(--ease),
+                background-color .18s var(--ease);
+  }
+  .row{ display: flex; align-items: center; justify-content: space-between; font-size: 12px; height: 16px; }
+  .foot{ margin-top: 18px; text-align: center; font-size: 12.5px; }
+  .foots{ margin-top: 12px; text-align: center; font-size: 12px; }
+
+  /* ================= A · 深色 · 交易所级 ================= */
+  .s-a{ background: #08090C; color: #EDEFF5; }
+  .s-a::before{
+    content: ""; position: absolute; inset: -15%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(36% 40% at 24% 16%, rgba(79,70,229,.30), transparent 68%),
+      radial-gradient(30% 36% at 82% 86%, rgba(34,211,238,.15), transparent 70%);
+  }
+  .s-a::after{
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(60% 50% at 50% 50%, transparent 40%, rgba(0,0,0,.55) 100%);
+  }
+  .s-a .card{
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(255,255,255,.070), rgba(255,255,255,.028));
+    border: 1px solid rgba(255,255,255,.09);
+    -webkit-backdrop-filter: blur(28px) saturate(1.5);
+    backdrop-filter: blur(28px) saturate(1.5);
+    box-shadow: 0 34px 80px -30px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.14);
+    animation: rise .72s var(--ease) both;
+  }
+  .s-a .mark{
+    background: linear-gradient(160deg, #6D74F6, #4338CA);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.36), 0 10px 24px -8px rgba(79,70,229,.95);
+  }
+  .s-a .sub{ color: rgba(255,255,255,.48); }
+  .s-a .lab{ color: rgba(255,255,255,.42); }
+  .s-a .field{ background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); color: #E8EAF2; }
+  .s-a .field::placeholder{ color: rgba(255,255,255,.26); }
+  .s-a .field:focus{
+    background: rgba(255,255,255,.062); border-color: rgba(129,140,248,.9);
+    box-shadow: 0 0 0 3.5px rgba(99,102,241,.18);
+  }
+  .s-a .btn-primary{
+    border-radius: 11px; color: #fff;
+    background: linear-gradient(180deg, #6D74F6, #4F46E5);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 14px 30px -14px rgba(79,70,229,.95);
+  }
+  .s-a .btn-primary:hover{
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 18px 40px -14px rgba(99,102,241,1);
+  }
+  .s-a .btn-primary:active{ transform: translateY(0) scale(.995); }
+  .s-a a{ color: #A5B4FC; }
+  .s-a .row{ color: rgba(255,255,255,.45); }
+
+  /* ================= B · 浅色 · 苹果式 ================= */
+  .s-b{ background: #F5F5F7; color: #1D1D1F; }
+  .s-b::before{
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(52% 44% at 50% 0%, rgba(255,255,255,.95), transparent 72%);
+  }
+  .s-b .card{
+    border-radius: 18px; background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 20px 54px -14px rgba(0,0,0,.12);
+    animation: rise .72s var(--ease) both;
+  }
+  .s-b .mark{ background: #1D1D1F; color: #fff; box-shadow: 0 6px 18px -8px rgba(0,0,0,.5); }
+  .s-b h1{ font-size: 28px; letter-spacing: -.032em; }
+  .s-b .sub{ color: #6E6E73; }
+  .s-b .lab{ color: #86868B; }
+  .s-b .field{ background: #F5F5F7; border: 1px solid transparent; color: #1D1D1F; }
+  .s-b .field::placeholder{ color: #A1A1A6; }
+  .s-b .field:focus{ background: #fff; border-color: #0071E3; box-shadow: 0 0 0 3px rgba(0,113,227,.18); }
+  .s-b .btn-primary{ border-radius: 980px; color: #fff; background: #0071E3; }
+  .s-b .btn-primary:hover{ background: #0077ED; }
+  .s-b .btn-primary:active{ transform: scale(.985); }
+  .s-b a{ color: #0066CC; }
+  .s-b .row{ color: #6E6E73; }
+
+  /* ================= C · 混合 · 深色氛围 + 苹果克制 ================= */
+  .s-c{ background: #0A0A0B; color: #F2F2F4; }
+  .s-c::before{
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(48% 42% at 50% -6%, rgba(255,255,255,.11), transparent 70%),
+      radial-gradient(30% 34% at 88% 100%, rgba(10,132,255,.10), transparent 72%);
+  }
+  .s-c .card{
+    border-radius: 26px; padding: 40px 36px 32px;
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(255,255,255,.075);
+    -webkit-backdrop-filter: blur(32px) saturate(1.2);
+    backdrop-filter: blur(32px) saturate(1.2);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 30px 70px -34px rgba(0,0,0,.9);
+    animation: rise .72s var(--ease) both;
+  }
+  .s-c .mark{ background: rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  .s-c h1{ font-size: 30px; letter-spacing: -.032em; }
+  .s-c .sub{ color: rgba(255,255,255,.42); }
+  .s-c .lab{ color: rgba(255,255,255,.35); }
+  .s-c .field{
+    background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07);
+    color: #F2F2F4; height: 46px;
+  }
+  .s-c .field::placeholder{ color: rgba(255,255,255,.24); }
+  .s-c .field:focus{
+    background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.34);
+    box-shadow: 0 0 0 4px rgba(255,255,255,.05);
+  }
+  .s-c .btn-primary{
+    border-radius: 980px; height: 46px; background: #F5F5F7; color: #0A0A0B;
+  }
+  .s-c .btn-primary:hover{ background: #fff; transform: translateY(-1px); }
+  .s-c .btn-primary:active{ transform: scale(.99); }
+  .s-c a{ color: #0A84FF; }
+  .s-c .row{ color: rgba(255,255,255,.40); }
+
+  @keyframes rise{
+    from{ opacity: 0; transform: translateY(10px) scale(.994); }
+    to{ opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .card{ animation: none !important; }
+    .btn, .field{ transition: none !important; }
+  }
+  @media (max-width: 760px){
+    .tag{ top: 20px; left: 22px; font-size: 13px; }
+    .card{ padding: 28px 22px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ A ============ -->
+<section class="screen s-a" id="a">
+  <div class="tag"><b>A</b>深色 · 交易所级</div>
+  <div class="card">
+    <div class="mark">旅</div>
+    <h1>欢迎回来</h1>
+    <p class="sub">登录后继续你的杭州行程</p>
+    <form class="form" onsubmit="return false">
+      <div>
+        <label class="lab" for="a-acc">手机号 / 邮箱</label>
+        <input class="field" id="a-acc" placeholder="请输入账号" autocomplete="username">
+      </div>
+      <div>
+        <label class="lab" for="a-pwd">密码</label>
+        <input class="field" id="a-pwd" type="password" placeholder="请输入密码" autocomplete="current-password">
+      </div>
+      <div class="row"><span>记住这台设备</span><a href="#a">忘记密码？</a></div>
+      <button class="btn btn-primary" type="submit">登录</button>
+    </form>
+    <p class="foot">还没有账号？<a href="#a">立即注册</a></p>
+    <p class="foots"><a href="#a">使用短信验证码登录</a></p>
+  </div>
+</section>
+
+<!-- ============ B ============ -->
+<section class="screen s-b" id="b">
+  <div class="tag"><b>B</b>浅色 · 苹果式</div>
+  <div class="card">
+    <div class="mark">旅</div>
+    <h1>登录旅荐</h1>
+    <p class="sub">为你在杭州安排好每一站</p>
+    <form class="form" onsubmit="return false">
+      <div>
+        <label class="lab" for="b-acc">手机号 / 邮箱</label>
+        <input class="field" id="b-acc" placeholder="请输入账号" autocomplete="username">
+      </div>
+      <div>
+        <label class="lab" for="b-pwd">密码</label>
+        <input class="field" id="b-pwd" type="password" placeholder="请输入密码" autocomplete="current-password">
+      </div>
+      <div class="row"><span>记住这台设备</span><a href="#b">忘记密码？</a></div>
+      <button class="btn btn-primary" type="submit">继续</button>
+    </form>
+    <p class="foot">还没有账号？<a href="#b">立即注册</a></p>
+    <p class="foots"><a href="#b">使用短信验证码登录</a></p>
+  </div>
+</section>
+
+<!-- ============ C ============ -->
+<section class="screen s-c" id="c">
+  <div class="tag"><b>C</b>混合 · 深色氛围 + 苹果克制</div>
+  <div class="card">
+    <div class="mark">旅</div>
+    <h1>开始你的杭州</h1>
+    <p class="sub">登录后生成一份属于你的行程</p>
+    <form class="form" onsubmit="return false">
+      <div>
+        <label class="lab" for="c-acc">手机号 / 邮箱</label>
+        <input class="field" id="c-acc" placeholder="请输入账号" autocomplete="username">
+      </div>
+      <div>
+        <label class="lab" for="c-pwd">密码</label>
+        <input class="field" id="c-pwd" type="password" placeholder="请输入密码" autocomplete="current-password">
+      </div>
+      <div class="row"><span>记住这台设备</span><a href="#c">忘记密码？</a></div>
+      <button class="btn btn-primary" type="submit">登录</button>
+    </form>
+    <p class="foot">还没有账号？<a href="#c">立即注册</a></p>
+    <p class="foots"><a href="#c">使用短信验证码登录</a></p>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "travel",
+  "version": "1.0.0",
+  "description": "基于兴趣画像的杭州旅游推荐与多日行程规划系统。后端 Spring Boot + MySQL + Redis + Elasticsearch + RabbitMQ，推荐与排程由独立的 Python 算法服务提供，前端 Vue 3。支持从“浏览发现”到“生成行程 → 保存 → 分享”，以及社区发帖、评论、点赞的完整链路。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lys545426/Travel-itinerary-recommendation.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/lys545426/Travel-itinerary-recommendation/issues"
+  },
+  "homepage": "https://github.com/lys545426/Travel-itinerary-recommendation#readme"
+}

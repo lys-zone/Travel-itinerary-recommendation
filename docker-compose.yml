@@ -1,0 +1,239 @@
+# One-command deployment: MySQL + Redis + Elasticsearch + Algo + Backend + Web(Nginx)
+# Usage:
+#   powershell -ExecutionPolicy Bypass -File scripts\init_env.ps1
+#   docker compose up -d --build
+# Host ports are limited to 20000-20099 and configured in .env.
+
+name: travel
+
+services:
+  mysql:
+    image: ${DOCKER_MIRROR:-}library/mysql:8.0
+    container_name: travel-mysql
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run scripts/init_env.ps1 first}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-travel_rec}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-20006}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
+    networks: [travel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  redis:
+    image: ${DOCKER_MIRROR:-}library/redis:7-alpine
+    container_name: travel-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?run scripts/init_env.ps1 first}
+    command: ["sh", "-c", "redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-20009}:6379"
+    volumes:
+      - redis-data:/data
+    networks: [travel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  elasticsearch:
+    build:
+      context: .
+      dockerfile: deploy/es.Dockerfile
+      args:
+        ELASTIC_IMAGE: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+        IK_VERSION: 8.13.4
+    container_name: travel-elasticsearch
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ingest.geoip.downloader.enabled: "false"
+      ES_JAVA_OPTS: ${ES_JAVA_OPTS:--Xms512m -Xmx512m}
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "127.0.0.1:${ES_PORT:-20007}:9200"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    networks: [travel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  rabbitmq:
+    image: ${DOCKER_MIRROR:-}library/rabbitmq:3.13-management-alpine
+    container_name: travel-rabbitmq
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-travel}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?run scripts/init_env.ps1 first}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-20008}:5672"
+      - "127.0.0.1:${RABBITMQ_MGMT_PORT:-20010}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks: [travel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  algo:
+    build:
+      context: .
+      dockerfile: deploy/algo.Dockerfile
+      args:
+        BASE_IMAGE: ${DOCKER_MIRROR:-}library/python:3.10-slim
+    container_name: travel-algo
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DB: ${MYSQL_DATABASE:-travel_rec}
+    ports:
+      - "127.0.0.1:${ALGO_PORT:-20011}:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [travel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+      args:
+        MAVEN_IMAGE: ${DOCKER_MIRROR:-}library/maven:3.9-eclipse-temurin-17
+        BASE_IMAGE: ${DOCKER_MIRROR:-}library/eclipse-temurin:17-jre-alpine
+    container_name: travel-backend
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DB: ${MYSQL_DATABASE:-travel_rec}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      ES_URIS: http://elasticsearch:9200
+      ES_ENABLED: ${ES_ENABLED:-true}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-travel}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      MQ_ENABLED: ${MQ_ENABLED:-true}
+      MQ_PUBLISH_TIMEOUT_MS: ${MQ_PUBLISH_TIMEOUT_MS:-1000}
+      PAYMENT_CHANNEL: ${PAYMENT_CHANNEL:-MOCK}
+      PAYMENT_MOCK_AUTO_SUCCESS: ${PAYMENT_MOCK_AUTO_SUCCESS:-true}
+      PAYMENT_ORDER_RATE_LIMIT: ${PAYMENT_ORDER_RATE_LIMIT:-10}
+      PAYMENT_ORDER_IP_RATE_LIMIT: ${PAYMENT_ORDER_IP_RATE_LIMIT:-60}
+      PAYMENT_PAY_RATE_LIMIT: ${PAYMENT_PAY_RATE_LIMIT:-10}
+      PAYMENT_PAY_IP_RATE_LIMIT: ${PAYMENT_PAY_IP_RATE_LIMIT:-60}
+      PAYMENT_CALLBACK_IP_RATE_LIMIT: ${PAYMENT_CALLBACK_IP_RATE_LIMIT:-120}
+      ORDER_TIMEOUT_MINUTES: ${ORDER_TIMEOUT_MINUTES:-15}
+      ORDER_CLOSE_SCAN_INTERVAL_MS: ${ORDER_CLOSE_SCAN_INTERVAL_MS:-60000}
+      JWT_SECRET: ${JWT_SECRET:?run scripts/init_env.ps1 first}
+      JWT_EXPIRE_HOURS: ${JWT_EXPIRE_HOURS:-168}
+      ALGO_BASE_URL: http://algo:8000
+      SHARE_BASE_URL: ${PUBLIC_SHARE_BASE_URL:-http://localhost:20080/share}
+      SHARE_TTL_DAYS: ${SHARE_TTL_DAYS:-7}
+      AMAP_KEY: ${AMAP_KEY:-}
+      ASSISTANT_ENABLED: ${ASSISTANT_ENABLED:-true}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-6000}
+      LLM_CHAT_TIMEOUT_MS: ${LLM_CHAT_TIMEOUT_MS:-20000}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
+      # qwen 等推理模型关闭思考链，避免 content 为空、耗时过长
+      LLM_DISABLE_THINKING: ${LLM_DISABLE_THINKING:-true}
+      # 用户上传图片落盘目录，挂载命名卷保证容器重建后仍在
+      UPLOAD_DIR: /data/uploads
+      JAVA_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - upload-data:/data/uploads
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-20001}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      algo:
+        condition: service_healthy
+    networks: [travel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+      args:
+        NODE_IMAGE: ${DOCKER_MIRROR:-}library/node:22-alpine
+        NGINX_IMAGE: ${DOCKER_MIRROR:-}library/nginx:1.27-alpine
+        VITE_AMAP_JS_KEY: ${VITE_AMAP_JS_KEY:-}
+        VITE_AMAP_SECURITY_CODE: ${VITE_AMAP_SECURITY_CODE:-}
+    container_name: travel-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-20080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [travel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ | grep -q 'id=\"app\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+networks:
+  travel-net:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis-data:
+  es-data:
+  rabbitmq-data:
+  upload-data:

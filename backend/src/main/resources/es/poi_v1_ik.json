@@ -1,0 +1,95 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "max_result_window": 50000
+  },
+  "mappings": {
+    "properties": {
+      "id": {
+        "type": "long"
+      },
+      "adcode": {
+        "type": "keyword"
+      },
+      "geohash": {
+        "type": "keyword",
+        "index": false
+      },
+      "group_key": {
+        "type": "keyword",
+        "index": false
+      },
+      "fee_type": {
+        "type": "integer"
+      },
+      "category_rank": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart",
+        "fields": {
+          "keyword": {
+            "type": "keyword",
+            "ignore_above": 256
+          }
+        }
+      },
+      "address": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart"
+      },
+      "tags": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart",
+        "fields": {
+          "keyword": {
+            "type": "keyword",
+            "ignore_above": 64
+          }
+        }
+      },
+      "category_l1": {
+        "type": "keyword"
+      },
+      "category_l2": {
+        "type": "keyword"
+      },
+      "category_l3": {
+        "type": "keyword"
+      },
+      "adname": {
+        "type": "keyword"
+      },
+      "business_area": {
+        "type": "keyword"
+      },
+      "rating": {
+        "type": "float"
+      },
+      "avg_cost": {
+        "type": "double"
+      },
+      "location": {
+        "type": "geo_point"
+      },
+      "plannable": {
+        "type": "integer"
+      },
+      "status": {
+        "type": "integer"
+      },
+      "cover_url": {
+        "type": "keyword",
+        "index": false
+      },
+      "updated_at": {
+        "type": "keyword"
+      }
+    }
+  }
+}

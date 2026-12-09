@@ -1,0 +1,44 @@
+# 环境与密钥
+.env
+.env.*
+!.env.example
+*.local.yml
+
+# Redis 持久化文件（可能含运行期数据）
+dump.rdb
+
+# 数据库导出（体积大且含用户数据，部署时本地生成）
+deploy/initdb/*.sql
+
+# 采集产物与数据集
+data/
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Java
+target/
+*.class
+*.jar
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+.screenshots/
+
+# 大体积演示与论文材料（本地保留，不进代码仓库）
+docs/*.mp4
+docs/*.docx
+docs/*.pdf

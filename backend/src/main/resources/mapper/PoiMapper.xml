@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.travel.poi.mapper.PoiMapper">
+
+    <!-- Haversine 球面距离，单位为米 -->
+    <sql id="distanceExpr">
+        ROUND(6371000 * 2 * ASIN(SQRT(
+            POWER(SIN(RADIANS(#{q.lat} - lat) / 2), 2) +
+            COS(RADIANS(#{q.lat})) * COS(RADIANS(lat)) *
+            POWER(SIN(RADIANS(#{q.lng} - lng) / 2), 2)
+        )), 1)
+    </sql>
+
+    <sql id="whereClause">
+        status = 1
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (name LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR address LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+        <if test="q.category != null and q.category != ''">
+            AND category_l1 = #{q.category}
+        </if>
+        <if test="q.adcode != null and q.adcode != ''">
+            AND adcode = #{q.adcode}
+        </if>
+        <if test="q.lng != null and q.lat != null and q.radius != null">
+            AND <include refid="distanceExpr"/> &lt;= #{q.radius}
+        </if>
+        <if test="q.plannable != null">
+            AND plannable = #{q.plannable}
+        </if>
+    </sql>
+
+    <!-- 关键词匹配层级：0 完全一致，1 去掉「杭州/杭州市」前缀后前缀匹配，2 名称包含，3 仅地址命中 -->
+    <sql id="relevanceOrder">
+        <if test="q.keyword != null and q.keyword != ''">
+            CASE
+                WHEN name = #{q.keyword} THEN 0
+                WHEN REPLACE(REPLACE(name, '杭州市', ''), '杭州', '') LIKE CONCAT(#{q.keyword}, '%') THEN 1
+                WHEN name LIKE CONCAT('%', #{q.keyword}, '%') THEN 2
+                ELSE 3
+            END,
+        </if>
+    </sql>
+
+    <!-- 旅游场景下的类别优先级：景点 > 文化场馆 > 餐饮 > 购物 > 住宿 > 其他 -->
+    <sql id="categoryOrder">
+        CASE category_l1
+            WHEN '风景名胜' THEN 0
+            WHEN '科教文化服务' THEN 1
+            WHEN '餐饮服务' THEN 2
+            WHEN '购物服务' THEN 3
+            WHEN '住宿服务' THEN 4
+            ELSE 5
+        END
+    </sql>
+
+    <select id="search" resultType="com.travel.poi.dto.PoiVO">
+        SELECT id, name, category_l1, category_l2, category_l3, adname, address,
+               business_area, rating, avg_cost, lng, lat, geohash, group_key,
+               plannable, fee_type,
+               (SELECT CASE WHEN ph.url LIKE 'http://%'
+                            THEN CONCAT('https://', SUBSTRING(ph.url, 8))
+                            ELSE ph.url END
+                FROM poi_photo ph
+                WHERE ph.poi_id = poi.id
+                ORDER BY ph.seq ASC
+                LIMIT 1) AS cover_url,
+        <choose>
+            <when test="q.lng != null and q.lat != null">
+                <include refid="distanceExpr"/>
+            </when>
+            <otherwise>
+                NULL
+            </otherwise>
+        </choose>
+        AS distance
+        FROM poi
+        <where>
+            <include refid="whereClause"/>
+        </where>
+        <choose>
+            <when test="q.sort == 'distance' and q.lng != null and q.lat != null">
+                ORDER BY distance ASC, rating DESC
+            </when>
+            <when test="q.sort == 'rating'">
+                ORDER BY <include refid="relevanceOrder"/>
+                <include refid="categoryOrder"/>,
+                rating DESC, id ASC
+            </when>
+            <otherwise>
+                ORDER BY id ASC
+            </otherwise>
+        </choose>
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countSearch" resultType="long">
+        SELECT COUNT(*)
+        FROM poi
+        <where>
+            <include refid="whereClause"/>
+        </where>
+    </select>
+
+</mapper>

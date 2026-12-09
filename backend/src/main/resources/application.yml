@@ -1,0 +1,196 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: travel-server
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DB:travel_rec}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  servlet:
+    multipart:
+      # 单张 ≤ 5MB，单次最多 9 张；超限由 GlobalExceptionHandler 转成 400
+      max-file-size: 5MB
+      max-request-size: 50MB
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 2s
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 1
+    elasticsearch:
+      repositories:
+        # 本项目不使用 Spring Data Repository，避免启动时扫描
+        enabled: false
+  elasticsearch:
+    uris: ${ES_URIS:http://127.0.0.1:20007}
+    connection-timeout: 1s
+    socket-timeout: 2s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:travel}
+    password: ${RABBITMQ_PASSWORD}
+    virtual-host: /
+    connection-timeout: 2s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 20
+        concurrency: 2
+        max-concurrency: 4
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 生产环境关闭 SQL 日志，本地调试可改为 StdOutImpl
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  mapper-locations: classpath*:mapper/*.xml
+  global-config:
+    banner: false
+
+travel:
+  jwt:
+    # 生产环境请通过环境变量 JWT_SECRET 覆盖，长度需 >= 32 字节
+    secret: ${JWT_SECRET}
+    expire-hours: ${JWT_EXPIRE_HOURS:168}
+  cache:
+    poi-detail-ttl-minutes: 30
+    poi-null-ttl-seconds: 60
+  upload:
+    # 容器内由 UPLOAD_DIR 指向命名卷 /data/uploads；本地从 IDE 启动时落在 backend/data/uploads
+    dir: ${UPLOAD_DIR:./data/uploads}
+    url-prefix: /uploads
+    max-count: 9
+    max-file-size: 5MB
+  es:
+    # 关闭后检索与索引同步全部跳过，业务自动回落 MySQL
+    enabled: ${ES_ENABLED:true}
+    poi-index: poi_v1
+    post-index: post_v1
+    sync-batch-size: 500
+    query-timeout-ms: 800
+  mq:
+    # 关闭后跳过 MQ 投递，业务回落本地异步或直接落库
+    enabled: ${MQ_ENABLED:true}
+    # 投递失败/超时即回落本地处理，不让 Broker 抖动拖慢接口
+    publish-timeout-ms: ${MQ_PUBLISH_TIMEOUT_MS:1000}
+    exchange: travel.topic
+    dlx: travel.dlx
+    dlq: travel.dlq
+    queues:
+      behavior: behavior.event.queue
+      rec-log: rec.log.queue
+      poi-sync: poi.sync.queue
+      post-sync: post.sync.queue
+      notify-comment: notify.comment.queue
+      counter-flush: counter.flush.queue
+      payment-success: payment.success.queue
+      order-delay: order.delay.queue
+      order-close: order.close.queue
+      refund-success: refund.success.queue
+      notify-payment: notify.payment.queue
+      reconciliation: reconciliation.queue
+  payment:
+    # 当前仅支持 MOCK，本地模拟支付，不产生真实资金
+    channel: ${PAYMENT_CHANNEL:MOCK}
+    # Mock 渠道创建支付单后自动成功（仍走回调日志与幂等流程）
+    mock-auto-success: ${PAYMENT_MOCK_AUTO_SUCCESS:true}
+    # 订单支付超时时间（分钟）
+    order-timeout-minutes: ${ORDER_TIMEOUT_MINUTES:15}
+    # 超时关单定时扫描间隔（毫秒）
+    close-scan-interval-ms: ${ORDER_CLOSE_SCAN_INTERVAL_MS:60000}
+    rate-limit:
+      order-per-minute: ${PAYMENT_ORDER_RATE_LIMIT:10}
+      order-ip-per-minute: ${PAYMENT_ORDER_IP_RATE_LIMIT:60}
+      pay-per-minute: ${PAYMENT_PAY_RATE_LIMIT:10}
+      pay-ip-per-minute: ${PAYMENT_PAY_IP_RATE_LIMIT:60}
+      callback-ip-per-minute: ${PAYMENT_CALLBACK_IP_RATE_LIMIT:120}
+  algo:
+    # 算法服务（algo/main.py）。不可达时推荐接口自动降级为数据库高分兜底
+    base-url: ${ALGO_BASE_URL:http://127.0.0.1:8000}
+    connect-timeout-ms: 600
+    read-timeout-ms: 2000
+    # 购买/退款行为写入后去抖触发 /reload，窗口内最多刷新一次
+    feature-refresh-window-seconds: ${ALGO_FEATURE_REFRESH_WINDOW_SECONDS:60}
+    # 行程规划（ALNS 单次求解 2~5 秒），读超时单独放宽
+    plan-connect-timeout-ms: 1000
+    plan-read-timeout-ms: 20000
+  rec:
+    home:
+      # 发现页每页住宿 POI 上限；0 表示排除住宿
+      max-stay: 1
+  plan:
+    # 相同参数在 N 分钟内重复提交：直接返回已有行程，不再调用算法（TD-51 幂等）
+    # 生成锁 TTL（秒）：覆盖一次 ALNS 求解的最长耗时
+    lock-ttl-seconds: 60
+    # 同时进行的行程生成上限，超出快速失败（429），避免算法服务排队超时
+    max-concurrent: 2
+  share:
+    # 前端只读分享页地址前缀，返回给前端的 shareUrl = base-url + "/" + token
+    base-url: ${SHARE_BASE_URL:http://localhost:5173/share}
+    # 分享链接有效期（天）；到期后旧链接返回 404，所有者可重新生成
+    ttl-days: ${SHARE_TTL_DAYS:7}
+  amap:
+    # 地址解析（地理编码）使用；未配置时接口返回 503，前端提示手动选点
+    key: ${AMAP_KEY:}
+  assistant:
+    # 关闭后只走规则解析，接口仍可用
+    enabled: ${ASSISTANT_ENABLED:true}
+    # OpenAI 兼容地址；地址/密钥/模型任一为空时自动回落规则解析
+    llm-base-url: ${LLM_BASE_URL:}
+    llm-api-key: ${LLM_API_KEY:}
+    llm-model: ${LLM_MODEL:}
+    # 单次意图解析超时（毫秒），超时即回落规则
+    llm-timeout-ms: ${LLM_TIMEOUT_MS:6000}
+    # 自然语言回答超时（毫秒）
+    llm-chat-timeout-ms: ${LLM_CHAT_TIMEOUT_MS:20000}
+    llm-max-tokens: ${LLM_MAX_TOKENS:1024}
+    # qwen 等推理模型：关闭思考链，避免 content 为空且耗时过长
+    llm-disable-thinking: ${LLM_DISABLE_THINKING:true}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+  health:
+    # ES / MQ 是可选依赖，健康检查不参与整体 UP/DOWN，避免容器被反复重启
+    elasticsearch:
+      enabled: false
+    rabbit:
+      enabled: false
+
+logging:
+  level:
+    com.travel: info

@@ -1,0 +1,30 @@
+# Keep the build context small and free of secrets.
+.git
+.gitignore
+.idea
+.vscode
+*.log
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Data, docs and host scripts
+data/
+docs/
+deploy/initdb/
+scripts/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.timestamp-*.mjs
+
+# Backend: the jar is built inside the image, no host artifacts needed
+backend/target/
+
+# Algorithm cache
+algo/__pycache__/
+algo/**/__pycache__/

@@ -1,0 +1,67 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "max_result_window": 50000
+  },
+  "mappings": {
+    "properties": {
+      "id": {
+        "type": "long"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart",
+        "fields": {
+          "keyword": {
+            "type": "keyword",
+            "ignore_above": 256
+          }
+        }
+      },
+      "content": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart"
+      },
+      "author_id": {
+        "type": "long"
+      },
+      "author_nickname": {
+        "type": "keyword",
+        "index": false
+      },
+      "author_avatar": {
+        "type": "keyword",
+        "index": false
+      },
+      "cover_url": {
+        "type": "keyword",
+        "index": false
+      },
+      "poi_ids": {
+        "type": "long"
+      },
+      "poi_names": {
+        "type": "keyword",
+        "index": false
+      },
+      "like_count": {
+        "type": "integer"
+      },
+      "comment_count": {
+        "type": "integer"
+      },
+      "view_count": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "keyword"
+      },
+      "status": {
+        "type": "integer"
+      }
+    }
+  }
+}
